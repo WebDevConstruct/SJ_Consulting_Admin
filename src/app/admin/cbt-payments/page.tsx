@@ -34,6 +34,8 @@ type AdminPaymentRequest = {
   student: {
     full_name: string | null;
     email: string | null;
+    is_minor: boolean | null;
+    user_verified : boolean | null
   } | null;
 };
 
@@ -238,14 +240,30 @@ export default function AdminCoursePaymentsPage() {
                         {request.course?.course_title ??
                           "Course payment"}
                       </h2>
-
-                      <p className="mt-2 text-sm text-ink/65 dark:text-paper/65">
+<div className="flex flex-col gap-5 mt-3">
+  <div className="flex gap-2">
+                      <p className=" text-[14px] leading-[18px] font-medium text-ink/65 dark:text-paper/65">
                         {request.student?.full_name ??
                           "Student"}{" "}
-                        •{" "}
+                          </p>
+                      <p className="text-[14px] leading-[18px] font-medium text-ink/65 dark:text-paper/65">
                         {request.student?.email ??
                           "No email available"}
                       </p>
+                      </div>
+                        <div className="flex gap-2 px-2 w-full items-center">
+                             <p className="text-[14px] leading-[18px] font-medium text-ink/65 dark:text-paper/65">
+                        {request.student?.is_minor ? "Minor" : "Adult"}
+                     
+                          </p>
+                      <p className={`text-[14px] leading-[20px]
+                        ${request.student?.user_verified === null ?  "text-red-600":"text-green-600"  }font-bold`}>
+                        {request.student?.user_verified === null ? "Unverified User" : "Verified"}
+                        
+                      </p>
+                        </div>
+                    
+                      </div>
                     </div>
 
                     <div className="text-right">

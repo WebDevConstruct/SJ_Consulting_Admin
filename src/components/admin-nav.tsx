@@ -70,6 +70,11 @@ const items = [
     label: "Profile",
     icon: User,
   },
+   {
+    href: "/admin/guardian-verification",
+    label: "G-Verification",
+    icon: User,
+  },
 ];
 
 export function AdminNav() {

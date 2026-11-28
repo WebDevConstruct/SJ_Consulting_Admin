@@ -103,7 +103,7 @@ export async function GET() {
       const { data: userRows, error: usersError } =
         await supabase
           .from("users")
-          .select("id, full_name, email")
+          .select("id, full_name, email, is_minor, user_verified")
           .in("id", userIds);
       if (usersError) throw usersError;
 
@@ -113,6 +113,8 @@ export async function GET() {
           {
             full_name: row.full_name ?? null,
             email: row.email ?? null,
+            is_minor : row?.is_minor || null,
+            user_verified : row?.user_verified  || null
           },
         ]),
       );
