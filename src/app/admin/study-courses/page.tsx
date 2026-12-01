@@ -6,6 +6,8 @@ import {
   ArrowLeft,
   BookOpenText,
   Check,
+  ExternalLink,
+  FileText,
   Loader2,
   Plus,
   Save,
@@ -30,6 +32,10 @@ type CourseTopic = {
   content: string;
   position: number;
   is_published: boolean;
+  document_title: string | null;
+  document_type: "external_link" | "uploaded_file" | null;
+  document_url: string | null;
+  document_file_path: string | null;
 };
 
 type TopicForm = {
@@ -39,6 +45,10 @@ type TopicForm = {
   content: string;
   position: number;
   is_published: boolean;
+  documentTitle: string;
+  documentType: "external_link" | "uploaded_file" | null;
+  documentUrl: string;
+  documentFile: File | null;
 };
 
 const emptyTopicForm: TopicForm = {
@@ -48,7 +58,25 @@ const emptyTopicForm: TopicForm = {
   content: "",
   position: 1,
   is_published: true,
+  documentTitle: "",
+  documentType: null,
+  documentUrl: "",
+  documentFile: null,
 };
+
+const topicColumns = `
+  id,
+  course_id,
+  title,
+  summary,
+  content,
+  position,
+  is_published,
+  document_title,
+  document_type,
+  document_url,
+  document_file_path
+`;
 
 export default function AdminStudyCoursesPage() {
   const supabase = createClient();
@@ -64,9 +92,8 @@ export default function AdminStudyCoursesPage() {
   const [topicForm, setTopicForm] = useState<TopicForm>(emptyTopicForm);
   const [isEditingTopic, setIsEditingTopic] = useState(false);
   const [isSavingTopic, setIsSavingTopic] = useState(false);
-  const [isDeletingTopicId, setIsDeletingTopicId] = useState<string | null>(
-    null
-  );
+  const [isDeletingTopicId, setIsDeletingTopicId] = useState<string | null>(null);
+  const [isDeletingDocumentId, setIsDeletingDocumentId] = useState<string | null>(null);
 
   const [status, setStatus] = useState<{
     kind: "success" | "error";
@@ -93,65 +120,79 @@ export default function AdminStudyCoursesPage() {
 
       if (error) {
         console.error("Failed to load courses:", error);
+        setStatus({
+          kind: "error",
+          message: "Could not load courses. Please refresh the page.",
+        });
         return;
       }
 
-      setCourses((data ?? []) as unknown as Course[]);
+      setCourses((data ?? []) as Course[]);
     } catch (error) {
       console.error("Unexpected course loading error:", error);
+      setStatus({
+        kind: "error",
+        message: "Could not load courses. Please refresh the page.",
+      });
     } finally {
       setIsLoading(false);
     }
   }, [router, supabase]);
 
-  const loadTopics = useCallback(async (course: Course) => {
-    setSelectedCourse(course);
-    setTopics([]);
-    setTopicForm(emptyTopicForm);
-    setIsEditingTopic(false);
-    setStatus(null);
-    setIsLoadingTopics(true);
+  const loadTopics = useCallback(
+    async (course: Course, options?: { showLoading?: boolean }) => {
+      const showLoading = options?.showLoading ?? true;
 
-    try {
-      const { data, error } = await supabase
-        .from("course_topics")
-        .select(
-          "id, course_id, title, summary, content, position, is_published"
-        )
-        .eq("course_id", course.id)
-        .order("position", { ascending: true });
+      setSelectedCourse(course);
 
-      if (error) {
-        console.error("Failed to load course topics:", error);
-        setStatus({
-          kind: "error",
-          message: error.message,
-        });
-        return;
+      if (showLoading) {
+        setTopics([]);
+        setTopicForm(emptyTopicForm);
+        setIsEditingTopic(false);
+        setStatus(null);
+        setIsLoadingTopics(true);
       }
 
-      setTopics((data ?? []) as CourseTopic[]);
-    } catch (error) {
-      console.error("Unexpected topic loading error:", error);
-      setStatus({
-        kind: "error",
-        message: "Could not load the topics for this course.",
-      });
-    } finally {
-      setIsLoadingTopics(false);
-    }
-  }, [supabase]);
+      try {
+        const { data, error } = await supabase
+          .from("course_topics")
+          .select(topicColumns)
+          .eq("course_id", course.id)
+          .order("position", { ascending: true });
+
+        if (error) {
+          console.error("Failed to load course topics:", error);
+          setStatus({
+            kind: "error",
+            message: error.message,
+          });
+          return;
+        }
+
+        setTopics((data ?? []) as CourseTopic[]);
+      } catch (error) {
+        console.error("Unexpected topic loading error:", error);
+        setStatus({
+          kind: "error",
+          message: "Could not load the topics for this course.",
+        });
+      } finally {
+        if (showLoading) {
+          setIsLoadingTopics(false);
+        }
+      }
+    },
+    [supabase]
+  );
 
   useEffect(() => {
     loadCourses();
   }, [loadCourses]);
 
   const handleStartNewTopic = () => {
-    const nextPosition = topics.length + 1;
-
     setTopicForm({
       ...emptyTopicForm,
-      position: nextPosition,
+      position: topics.length + 1,
     });
     setIsEditingTopic(true);
     setStatus(null);
@@ -165,9 +206,75 @@ export default function AdminStudyCoursesPage() {
       content: topic.content,
       position: topic.position,
       is_published: topic.is_published,
+
+      documentTitle: topic.document_title ?? "",
+      documentType: topic.document_type,
+      documentUrl: topic.document_url ?? "",
+      documentFile: null,
     });
+
     setIsEditingTopic(true);
     setStatus(null);
+  };
+
+  const removeExistingDocument = async (topic: CourseTopic) => {
+    if (topic.document_type !== "uploaded_file" || !topic.document_file_path) {
+      return;
+    }
+
+    const { error } = await supabase.storage
+      .from("course-documents")
+      .remove([topic.document_file_path]);
+
+    if (error) {
+      console.error("Failed to delete document from storage:", error);
+      throw new Error("Could not delete the uploaded document.");
+    }
+  };
+
+  const handleDeleteDocument = async (topic: CourseTopic) => {
+    setIsDeletingDocumentId(topic.id);
+    setStatus(null);
+
+    try {
+      await removeExistingDocument(topic);
+
+      const { error } = await supabase
+        .from("course_topics")
+        .update({
+          document_title: null,
+          document_type: null,
+          document_url: null,
+          document_file_path: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", topic.id);
+
+      if (error) {
+        throw error;
+      }
+
+      if (selectedCourse) {
+        await loadTopics(selectedCourse, { showLoading: false });
+      }
+
+      setStatus({
+        kind: "success",
+        message: "Document removed successfully.",
+      });
+    } catch (error) {
+      console.error("Failed to delete document:", error);
+
+      setStatus({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not remove this document.",
+      });
+    } finally {
+      setIsDeletingDocumentId(null);
+    }
   };
 
   const handleSaveTopic = async () => {
@@ -181,10 +288,70 @@ export default function AdminStudyCoursesPage() {
       return;
     }
 
+    if (
+      topicForm.documentType === "external_link" &&
+      !topicForm.documentUrl.trim()
+    ) {
+      setStatus({
+        kind: "error",
+        message: "Please enter a document link.",
+      });
+      return;
+    }
+
+    if (
+      topicForm.documentType === "uploaded_file" &&
+      !topicForm.documentFile
+    ) {
+      setStatus({
+        kind: "error",
+        message: "Please choose a document to upload.",
+      });
+      return;
+    }
+
     setIsSavingTopic(true);
     setStatus(null);
 
     try {
+      let documentUrl: string | null = null;
+      let documentFilePath: string | null = null;
+
+      if (
+        topicForm.documentType === "uploaded_file" &&
+        topicForm.documentFile
+      ) {
+        const currentTopic = topics.find(
+          (topic) => topic.id === topicForm.id
+        );
+
+        if (currentTopic) {
+          await removeExistingDocument(currentTopic);
+        }
+
+        const file = topicForm.documentFile;
+        const safeFileName = file.name.replace(/[^\w.\-]/g, "_");
+        const filePath = `topics/${selectedCourse.id}/${crypto.randomUUID()}-${safeFileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("course-documents")
+          .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: false,
+          });
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        const { data } = supabase.storage
+          .from("course-documents")
+          .getPublicUrl(filePath);
+
+        documentUrl = data.publicUrl;
+        documentFilePath = filePath;
+      }
+
       const payload = {
         course_id: selectedCourse.id,
         title: topicForm.title.trim(),
@@ -193,6 +360,14 @@ export default function AdminStudyCoursesPage() {
         position: topicForm.position,
         is_published: topicForm.is_published,
         updated_at: new Date().toISOString(),
+
+        document_title: topicForm.documentTitle.trim() || null,
+        document_type: topicForm.documentType,
+        document_url:
+          topicForm.documentType === "external_link"
+            ? topicForm.documentUrl.trim() || null
+            : documentUrl,
+        document_file_path: documentFilePath,
       };
 
       if (topicForm.id) {
@@ -205,41 +380,18 @@ export default function AdminStudyCoursesPage() {
           throw error;
         }
 
-        setTopics((previousTopics) =>
-          previousTopics
-            .map((topic) =>
-              topic.id === topicForm.id
-                ? {
-                    ...topic,
-                    ...payload,
-                  }
-                : topic
-            )
-            .sort((a, b) => a.position - b.position)
-        );
-
         setStatus({
           kind: "success",
           message: "Topic updated successfully.",
         });
       } else {
-        const { data, error } = await supabase
+        const { error } = await supabase
           .from("course_topics")
-          .insert(payload)
-          .select(
-            "id, course_id, title, summary, content, position, is_published"
-          )
-          .single();
+          .insert(payload);
 
         if (error) {
           throw error;
         }
-
-        setTopics((previousTopics) =>
-          [...previousTopics, data as CourseTopic].sort(
-            (a, b) => a.position - b.position
-          )
-        );
 
         setStatus({
           kind: "success",
@@ -249,6 +401,9 @@ export default function AdminStudyCoursesPage() {
 
       setTopicForm(emptyTopicForm);
       setIsEditingTopic(false);
+
+      await loadTopics(selectedCourse, { showLoading: false });
+      await loadCourses();
     } catch (error) {
       console.error("Failed to save course topic:", error);
 
@@ -264,23 +419,25 @@ export default function AdminStudyCoursesPage() {
     }
   };
 
-  const handleDeleteTopic = async (topicId: string) => {
-    setIsDeletingTopicId(topicId);
+  const handleDeleteTopic = async (topic: CourseTopic) => {
+    setIsDeletingTopicId(topic.id);
     setStatus(null);
 
     try {
+      await removeExistingDocument(topic);
+
       const { error } = await supabase
         .from("course_topics")
         .delete()
-        .eq("id", topicId);
+        .eq("id", topic.id);
 
       if (error) {
         throw error;
       }
 
-      setTopics((previousTopics) =>
-        previousTopics.filter((topic) => topic.id !== topicId)
-      );
+      if (selectedCourse) {
+        await loadTopics(selectedCourse, { showLoading: false });
+      }
 
       setStatus({
         kind: "success",
@@ -319,16 +476,9 @@ export default function AdminStudyCoursesPage() {
         throw error;
       }
 
-      setTopics((previousTopics) =>
-        previousTopics.map((currentTopic) =>
-          currentTopic.id === topic.id
-            ? {
-                ...currentTopic,
-                is_published: nextPublished,
-              }
-            : currentTopic
-        )
-      );
+      if (selectedCourse) {
+        await loadTopics(selectedCourse, { showLoading: false });
+      }
     } catch (error) {
       console.error("Failed to update topic publication status:", error);
 
@@ -370,8 +520,8 @@ export default function AdminStudyCoursesPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-current/65">
-            Select a course, add topics to its outline, and manage the summary
-            and study notes students will see.
+            Select a course, add topics to its outline, and manage the summary,
+            study notes, and full documents students will see.
           </p>
         </div>
 
@@ -390,7 +540,17 @@ export default function AdminStudyCoursesPage() {
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="rounded-sm border border-paper-line bg-paper-soft p-6 dark:border-ink-line dark:bg-ink-surface">
-            <h2 className="font-display text-[18px]">Courses</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[18px]">Courses</h2>
+
+              <button
+                type="button"
+                onClick={() => loadCourses()}
+                className="focus-gold rounded-sm border border-paper-line px-3 py-2 text-[12.5px] text-current/60 dark:border-ink-line"
+              >
+                Refresh
+              </button>
+            </div>
 
             <div className="mt-5 flex flex-col gap-3">
               {courses.length === 0 ? (
@@ -547,7 +707,7 @@ export default function AdminStudyCoursesPage() {
                                 }))
                               }
                               rows={12}
-                              placeholder="Write the full study notes for this topic. Use line breaks, headings and bullet points where needed."
+                              placeholder="Write the full study notes for this topic."
                               className="focus-gold mt-2 w-full resize-y rounded-sm border border-paper-line bg-paper px-4 py-3 text-[14.5px] dark:border-ink-line dark:bg-ink-surface"
                             />
                           </div>
@@ -597,6 +757,114 @@ export default function AdminStudyCoursesPage() {
                               </label>
                             </div>
                           </div>
+
+                          <div>
+                            <label
+                              htmlFor="document-type"
+                              className="block text-[13.5px] font-medium text-current/80"
+                            >
+                              Full document
+                            </label>
+
+                            <select
+                              id="document-type"
+                              value={topicForm.documentType ?? ""}
+                              onChange={(event) =>
+                                setTopicForm((previousForm) => ({
+                                  ...previousForm,
+                                  documentType:
+                                    event.target.value === ""
+                                      ? null
+                                      : (event.target.value as
+                                          | "external_link"
+                                          | "uploaded_file"),
+                                  documentUrl: "",
+                                  documentFile: null,
+                                }))
+                              }
+                              className="focus-gold mt-2 w-full rounded-sm border border-paper-line bg-paper px-4 py-3 text-[14.5px] dark:border-ink-line dark:bg-ink-surface"
+                            >
+                              <option value="">No document</option>
+                              <option value="external_link">
+                                External link
+                              </option>
+                              <option value="uploaded_file">
+                                Upload document
+                              </option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="document-title"
+                              className="block text-[13.5px] font-medium text-current/80"
+                            >
+                              Document title
+                            </label>
+
+                            <input
+                              id="document-title"
+                              value={topicForm.documentTitle}
+                              onChange={(event) =>
+                                setTopicForm((previousForm) => ({
+                                  ...previousForm,
+                                  documentTitle: event.target.value,
+                                }))
+                              }
+                              placeholder="e.g. Full course handbook"
+                              className="focus-gold mt-2 w-full rounded-sm border border-paper-line bg-paper px-4 py-3 text-[14.5px] dark:border-ink-line dark:bg-ink-surface"
+                            />
+                          </div>
+
+                          {topicForm.documentType === "external_link" ? (
+                            <div>
+                              <label
+                                htmlFor="document-url"
+                                className="block text-[13.5px] font-medium text-current/80"
+                              >
+                                Document link
+                              </label>
+
+                              <input
+                                id="document-url"
+                                type="url"
+                                value={topicForm.documentUrl}
+                                onChange={(event) =>
+                                  setTopicForm((previousForm) => ({
+                                    ...previousForm,
+                                    documentUrl: event.target.value,
+                                  }))
+                                }
+                                placeholder="https://example.com/full-document.pdf"
+                                className="focus-gold mt-2 w-full rounded-sm border border-paper-line bg-paper px-4 py-3 text-[14.5px] dark:border-ink-line dark:bg-ink-surface"
+                              />
+                            </div>
+                          ) : null}
+
+                          {topicForm.documentType === "uploaded_file" ? (
+                            <div>
+                              <label
+                                htmlFor="document-file"
+                                className="block text-[13.5px] font-medium text-current/80"
+                              >
+                                Upload document
+                              </label>
+
+                              <input
+                                id="document-file"
+                                type="file"
+                                accept=".pdf,.doc,.docx,.ppt,.pptx"
+                                onChange={(event) =>
+                                  setTopicForm((previousForm) => ({
+                                    ...previousForm,
+                                    documentFile:
+                                      event.target.files?.[0] ?? null,
+                                  }))
+                                }
+                                className="focus-gold mt-2 w-full rounded-sm border border-paper-line bg-paper px-4 py-3 text-[14.5px] dark:border-ink-line dark:bg-ink-surface"
+                              />
+                            </div>
+                          ) : null}
                         </div>
 
                         <button
@@ -657,12 +925,55 @@ export default function AdminStudyCoursesPage() {
                                       {topic.summary ||
                                         "No summary has been added yet."}
                                     </p>
+
+                                    {topic.document_url ? (
+                                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                                        <a
+                                          href={topic.document_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="focus-gold inline-flex items-center gap-2 rounded-sm border border-gold-400 bg-gold-metal-soft px-3 py-2 text-[12.5px] font-semibold text-ink"
+                                        >
+                                          {topic.document_type ===
+                                          "external_link" ? (
+                                            <ExternalLink className="h-3.5 w-3.5" />
+                                          ) : (
+                                            <FileText className="h-3.5 w-3.5" />
+                                          )}
+
+                                          {topic.document_title ||
+                                            "Open full document"}
+                                        </a>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleDeleteDocument(topic)
+                                          }
+                                          disabled={
+                                            isDeletingDocumentId === topic.id
+                                          }
+                                          className="focus-gold inline-flex items-center gap-1.5 rounded-sm border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12.5px] font-medium text-red-600 disabled:opacity-50 dark:text-red-400"
+                                        >
+                                          {isDeletingDocumentId ===
+                                          topic.id ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                          ) : (
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          )}
+
+                                          Remove document
+                                        </button>
+                                      </div>
+                                    ) : null}
                                   </div>
 
                                   <div className="flex flex-wrap items-center gap-2">
                                     <button
                                       type="button"
-                                      onClick={() => handleTogglePublished(topic)}
+                                      onClick={() =>
+                                        handleTogglePublished(topic)
+                                      }
                                       className={`focus-gold flex items-center gap-1.5 rounded-sm border px-3 py-2 text-[12.5px] font-medium ${
                                         topic.is_published
                                           ? "border-green-500/40 bg-green-500/10 text-green-600 dark:text-green-400"
@@ -685,9 +996,7 @@ export default function AdminStudyCoursesPage() {
 
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        handleDeleteTopic(topic.id)
-                                      }
+                                      onClick={() => handleDeleteTopic(topic)}
                                       disabled={
                                         isDeletingTopicId === topic.id
                                       }
