@@ -190,7 +190,7 @@ export default function NewBlogPage() {
 
       const { data: admin, error: adminError } = await supabase
         .from("admin_access")
-        .select("id, username, email, role")
+        .select("auth_user_id, username, email, role")
         .eq("auth_user_id", userData.user.id)
         .eq("is_active", true)
         .maybeSingle();
@@ -223,9 +223,9 @@ export default function NewBlogPage() {
             .map((tag) => tag.trim())
             .filter(Boolean),
           is_published: false,
-          created_by: admin.id,
+          created_by: admin.auth_user_id,
         })
-        .select("id")
+        .select("auth_user_id")
         .single();
 
       if (blogError || !blog) {
@@ -234,7 +234,7 @@ export default function NewBlogPage() {
 
       const validBlocks = blocks
         .map((block, index) => ({
-          blog_id: blog.id,
+          blog_id: blog.auth_user_id,
           position: index + 1,
           block_type: block.block_type,
           heading:

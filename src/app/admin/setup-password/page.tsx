@@ -1,5 +1,5 @@
 "use client"
-import { AuthShell } from "@/components/auth-shell";
+import { AuthShell } from "@/components/AdminAuthUI";
 import { useAppContext} from "../../../../Context";
 
 export default function SetupPage(){

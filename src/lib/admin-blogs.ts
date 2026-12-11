@@ -15,14 +15,14 @@ export interface AdminBlogRow {
   updated_at: string;
   created_by: string | null;
   admin_access: {
-    id: string;
+  
     username: string;
     email: string;
     role: string;
   } | null;
 }
 
-export async function getAdminBlogs(): Promise<AdminBlogRow[]> {
+export async function  getAdminBlogs(): Promise<AdminBlogRow[]> {
   const { data, error } = await supabase
     .from("blogs")
     .select(`
@@ -38,7 +38,7 @@ export async function getAdminBlogs(): Promise<AdminBlogRow[]> {
       updated_at,
       created_by,
       admin_access:created_by (
-        id,
+   
         username,
         email,
         role

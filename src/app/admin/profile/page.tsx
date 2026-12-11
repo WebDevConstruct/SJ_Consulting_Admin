@@ -5,7 +5,10 @@ import { LogOut, Moon, Sun,  } from "lucide-react";
 import { createClient} from "@lib/supabase/client";
 import  { useAppContext} from "../../../../Context"
 import {useRouter} from "next/navigation";
-import { type usermetadata } from "@/types/admin-auth"
+import { type usermetadata } from "@/types/admin-auth";
+
+import { AdminRoleBadge } from "@/components/admin/adminRoleBadge";
+import  {AdminTeamManager}   from "@/components/admin/adminTeamManager";
 
 const supabase = createClient()
 function SettingRow({
@@ -18,7 +21,7 @@ function SettingRow({
   action ?: React.ReactNode;
 }) {
 
-  
+ 
   return (
     <div className="flex items-center justify-between gap-6 border-b border-paper-line py-5 last:border-b-0 dark:border-ink-line">
       <div>
@@ -36,7 +39,7 @@ export default function UndergraduateProfilePage() {
 const {userAuthInfo, setUserAuthInfo} = useAppContext()
   /////========================LOGOUT F8UNCTIONALITY ==================\\
      const handleSignOut = async () => {
-      await supabase.auth.signOut({ scope: "local" });
+      await supabase.auth.signOut({ scope: "global" });
       setUserAuthInfo({} as usermetadata)
       router.replace("/login");
       router.refresh();
@@ -50,9 +53,17 @@ const {userAuthInfo, setUserAuthInfo} = useAppContext()
       <h1 className="mt-6 font-display text-[28px] leading-tight sm:text-[32px]">
         Profile settings
       </h1>
+      <div className="flex gap-2">
       <p className="mt-2 max-w-md text-[14.5px] text-current/60">
         Signed in as {userAuthInfo?.username || "User"} (@{userAuthInfo?.username}).
       </p>
+       <AdminRoleBadge role ={userAuthInfo?.role || "admin"}/>
+      </div>
+
+      <div className ="flex mt-4 flex gap-2">
+      
+       <AdminTeamManager/>
+      </div>
 
       <div className="mt-8 max-w-xl rounded-sm border border-paper-line bg-paper-soft px-6 dark:border-ink-line dark:bg-ink-surface">
         <SettingRow

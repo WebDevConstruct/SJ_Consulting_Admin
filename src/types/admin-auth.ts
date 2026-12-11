@@ -1,5 +1,5 @@
 export type AdminAuthMode = "login" | "setup" | "verify" | "reset";
-export type AdminRole = "owner" | "supervisor" | "department_head" | "employee";
+export type AdminRole = "owner" | "admin";
 export interface AdminProfile 
 { id:string; 
     email:string; 

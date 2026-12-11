@@ -1,10 +1,16 @@
 "use client"
-import { AuthShell } from "@/components/auth-shell";
+
 import { AuthForm } from "@/components/auth-form";
+import {  AdminLoginForm }  from "@/components/admin/AdminLoginForm"
 
 export default function LoginPage(){
 return(
-<AuthShell eyebrow="Welcome back" title="Sign in to the workspace."
+   <AdminLoginForm/>
+
+
+    )}
+
+{/* <AuthShell eyebrow="Welcome back" title="Sign in to the workspace."
  description="Use your authorized SJ Consulting credentials to continue.">
     <AuthForm/>
     <div className="mt-6 border-t border-[#E1DED4] pt-5 text-center
@@ -12,6 +18,4 @@ return(
     First time setting up access? 
     <a href="#" className="font-semibold text-[#8B6F14]
      hover:underline">Set your password
-     </a></div></AuthShell>
-    )}
-
+     </a></div></AuthShell> */}

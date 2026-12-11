@@ -27,7 +27,8 @@
        "@components/*" : ["./src/app/components/*"],
        "@lib/*" : ["./src/lib/*"],
        "@generated/*" : ["./generated/*"],
-       "@types/*" : ["./src/types/*"]
+       "@types/*" : ["./src/types/*"],
+       "@hooks/*" : ["./src/app/hooks/*"]
     }
   },
   "include": [
