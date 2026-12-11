@@ -91,7 +91,7 @@ if (error) throw error;
                  <div className="flex items-center justify-between text-sm">
                     <label className="flex items-center gap-2 text-black/60"><input type="checkbox"
                      className="accent-[#C9A227]"/> Remember me</label>
-                     <Link href="/admin/forgot-password" className="font-semibold text-[#8B6F14] 
+                     <Link href="/forgot-password" className="font-semibold text-[#8B6F14] 
                      hover:underline">Forgot password?
                      </Link>
                      </div>
