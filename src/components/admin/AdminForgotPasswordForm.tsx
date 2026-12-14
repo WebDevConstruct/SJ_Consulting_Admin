@@ -15,7 +15,7 @@ export function AdminForgotPasswordForm() {
     e.preventDefault();
     setBusy(true);
     await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${location.origin}/admin/reset-password`,
+      redirectTo: `${location.origin}/reset-password`,
     });
     setBusy(false);
     setSent(true);

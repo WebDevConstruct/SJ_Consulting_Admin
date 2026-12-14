@@ -39,7 +39,7 @@ export default function UndergraduateProfilePage() {
 const {userAuthInfo, setUserAuthInfo} = useAppContext()
   /////========================LOGOUT F8UNCTIONALITY ==================\\
      const handleSignOut = async () => {
-      await supabase.auth.signOut({ scope: "global" });
+      await supabase.auth.signOut({ scope: "local" });
       setUserAuthInfo({} as usermetadata)
       router.replace("/login");
       router.refresh();

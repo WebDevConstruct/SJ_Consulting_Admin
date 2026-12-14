@@ -50,7 +50,7 @@ export async function POST() {
   }
 
   if (isNewDevice) {
-    console.log("isNewDevice", isNewDevice)
+   
     try {
       await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
