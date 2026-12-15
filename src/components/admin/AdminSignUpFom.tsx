@@ -36,10 +36,7 @@ export function AdminSignUpForm() {
       email: email.trim().toLowerCase(),
       password: pw,
 
-      options: { emailRedirectTo: `${location.origin}/admin/login` ,
-    data : {
-      is_check_box : true
-    }},
+      options: { emailRedirectTo: `${location.origin}/login`},
     });
 if(data?.user){
   alert("Sign in successful.")
