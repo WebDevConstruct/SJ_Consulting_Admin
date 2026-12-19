@@ -10,7 +10,14 @@ import {
 } from "react";
 
 import Link from "next/link";
-
+import {
+  COLLEGE_OPTIONS,
+  FACULTY_OPTIONS,
+  SESSION_OPTIONS,
+  getDepartmentOptions,
+  withCurrent,
+  LEVEL
+} from "@/lib/academic-options";
 import type {
   Course,
   CourseListResponse,
@@ -207,6 +214,42 @@ function EditorDialog({
   );
 }
 
+
+//INPUT SELECT OR CLICK, WHICH RETURNS THE DROPDOWN
+function SelectInput({
+  value,
+  onChange,
+  options,
+  placeholder,
+  required,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  placeholder: string;
+  required?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <select
+      required={required}
+      disabled={disabled}
+      className={inputClass}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">{placeholder}</option>
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+//THE COURSE EDITOR DROPDOWN
 function CourseEditor({
   course,
   onClose,
@@ -506,6 +549,20 @@ function OfferingEditor({
     academic_session_label: offering?.academic_session_label ?? "",
     is_active: offering?.is_active ?? true,
   });
+  //THE FUNCTION CALLING THE DEPARTMENT AND FACULTY
+function changeFaculty(value: string) {
+  setForm((previous) => ({
+    ...previous,
+    faculty_name: value,
+    department_name: "",
+  }));
+  setDirty(true);
+}
+
+const departmentOptions = withCurrent(
+  getDepartmentOptions(form.faculty_name),
+  form.department_name,
+);
 
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -569,52 +626,49 @@ function OfferingEditor({
             </p>
           )}
 
-          <Field label="Faculty">
-            <input
-              required
-              maxLength={200}
-              className={inputClass}
-              value={form.faculty_name}
-              onChange={(event) =>
-                change("faculty_name", event.target.value)
-              }
-            />
-          </Field>
+         <Field label="Faculty">
+  <SelectInput
+    required
+    value={form.faculty_name}
+    onChange={changeFaculty}
+    options={withCurrent(FACULTY_OPTIONS as unknown as string[] , form.faculty_name)}
+    placeholder="Select faculty"
+  />
+</Field>
 
-          <Field label="Department">
-            <input
-              required
-              maxLength={200}
-              className={inputClass}
-              value={form.department_name}
-              onChange={(event) =>
-                change("department_name", event.target.value)
-              }
-            />
-          </Field>
+<Field label="Department">
+  <SelectInput
+    required
+    value={form.department_name}
+    onChange={(value) => change("department_name", value)}
+    options={departmentOptions}
+    placeholder={
+      form.faculty_name ? "Select department" : "Select a faculty first"
+    }
+    disabled={!form.faculty_name}
+  />
+</Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Level">
-              <input
-                required
-                maxLength={40}
-                className={inputClass}
-                value={form.level}
-                onChange={(event) => change("level", event.target.value)}
-              />
-            </Field>
+<div className="grid gap-4 sm:grid-cols-2">
+  <Field label="Level">
+    <SelectInput
+      required
+      value={form.level}
+      onChange={(value) => change("level", value)}
+      options={withCurrent(LEVEL as unknown as string[], form.level)}
+      placeholder="Select level"
+    />
+  </Field>
 
-            <Field label="Academic session — optional">
-              <input
-                maxLength={40}
-                placeholder="e.g. 2026/2027"
-                className={inputClass}
-                value={form.academic_session_label}
-                onChange={(event) =>
-                  change("academic_session_label", event.target.value)
-                }
-              />
-            </Field>
+  <Field label="Academic session — optional">
+    <SelectInput
+      value={form.academic_session_label}
+      onChange={(value) => change("academic_session_label", value)}
+      options={withCurrent(SESSION_OPTIONS, form.academic_session_label)}
+      placeholder="All sessions"
+    />
+  </Field>
+
           </div>
 
           <label className="flex items-center gap-3 text-sm">
