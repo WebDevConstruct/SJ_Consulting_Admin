@@ -67,7 +67,7 @@ export async function POST() {
             country: h.get("cf-ipcountry") ?? "Unknown",
             time:
               new Date().toLocaleString("en-NG", { timeZone: "Africa/Lagos" }) + " (WAT)",
-            notMeUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/admin/security/not-me?token=${alertToken}`,
+            notMeUrl: `${process.env.SITE_URL}/admin/security/not-me?token=${alertToken}`,
           },
         }),
       });

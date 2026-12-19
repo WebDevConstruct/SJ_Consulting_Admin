@@ -21,7 +21,7 @@ export function AdminSignUpForm() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-
+ const redirectValue = `${location.origin}/login`
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -31,13 +31,15 @@ export function AdminSignUpForm() {
     if (pw !== confirm) return setError("Passwords do not match.");
 
     setBusy(true);
+    const redirectValue = `${location.origin}/login`
     const { data, error: signUpError } = await supabase.auth.signUp({
       
       email: email.trim().toLowerCase(),
       password: pw,
 
-      options: { emailRedirectTo: `${location.origin}/login`},
+      options: { emailRedirectTo: redirectValue},
     });
+   
 if(data?.user){
   alert("Sign in successful.")
 }
@@ -48,6 +50,7 @@ if(data?.user){
     }
     setDone(true);
   }
+   console.log(redirectValue);
 
   return (
     <AdminAuthShell

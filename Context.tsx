@@ -29,7 +29,7 @@ export const ContextProvider = ({children} : {children : React.ReactNode})=> {
         if(profileError){
             alert("Error fetching user profile: " + profileError.message);
         }
-        console.log(profile);
+      
         if(profile){
             setUserAuthInfo(profile as unknown as usermetadata);
         }
