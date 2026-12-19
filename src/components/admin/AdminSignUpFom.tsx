@@ -21,7 +21,7 @@ export function AdminSignUpForm() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
- const redirectValue = `${location.origin}/login`
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -50,7 +50,7 @@ if(data?.user){
     }
     setDone(true);
   }
-   console.log(redirectValue);
+  
 
   return (
     <AdminAuthShell
