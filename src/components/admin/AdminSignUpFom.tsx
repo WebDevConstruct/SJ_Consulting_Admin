@@ -50,7 +50,7 @@ if(data?.user){
     }
     setDone(true);
   }
-   
+   console.log(redirectValue);
 
   return (
     <AdminAuthShell
