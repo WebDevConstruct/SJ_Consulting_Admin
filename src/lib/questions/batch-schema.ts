@@ -24,7 +24,7 @@ export const draftQuestionSchema = z.object({
 
 export const draftQuestionsSchema = z.array(
   draftQuestionSchema,
-).max(100);
+)
 
 export const saveDraftSchema = z.object({
   expected_updated_at: z.string().datetime({ offset: true }),

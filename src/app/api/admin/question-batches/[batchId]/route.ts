@@ -188,15 +188,16 @@ export async function GET(
         : [];
     }
 
-    const validation = draftQuestionsSchema.safeParse(questions);
+     const validation = draftQuestionsSchema.safeParse(questions);
 
-    if (!validation.success) {
-      throw new BatchHttpError(
-        409,
-        "This batch contains legacy or invalid question data. " +
-          "It needs normalisation before this editor can open it.",
-      );
-    }
+      if (!validation.success) {
+       
+        throw new BatchHttpError(
+          409,
+          "This batch contains legacy or invalid question data. " +
+            "It needs normalisation before this editor can open it.",
+        );
+      }
 
     let sourceUrl: string | null = null;
 
